@@ -1,0 +1,91 @@
+name: Build kernel
+
+# Builds the Linux 4.19.191 kernel of the OPPO Reno5 F (CPH2217) with the flow
+# scheduler patch, then attaches it to a DRAFT release. The draft is never
+# public until it has been booted and confirmed on a real phone, and then
+# published by hand.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Free up disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential bc bison flex cpio curl git kmod libelf-dev \
+            libssl-dev openssl patch python3 rsync
+
+      - name: Build
+        run: ./build.sh "${GITHUB_WORKSPACE}/work"
+
+      - name: Collect artifacts and checksums
+        run: |
+          umask 022
+          OUT="${GITHUB_WORKSPACE}/work/out"
+          mkdir -p dist
+          cp "$OUT/arch/arm64/boot/Image.gz" dist/
+          cp "$OUT/.config" dist/build.config
+          cp "$OUT/Module.symvers" dist/
+          # Record exactly what was built from.
+          {
+            echo "Linux version:  $(cat "$OUT/include/config/kernel.release")"
+            for s in kernel modules modules-mt6765; do
+              echo "OPPO $s commit: $(git -C "work/src/$s" rev-parse HEAD)"
+            done
+            echo "Compiler:       $(work/clang/bin/clang --version | head -n1)"
+            echo "Patches (sha256):"
+            sha256sum patches/*.patch
+          } > dist/BUILD_INFO.txt
+          # Source archive: everything needed to rebuild (this repo's tree).
+          git archive --format=tar.gz --prefix="flow-cpusched-reno5f/" \
+            -o "dist/flow-cpusched-reno5f-src.tar.gz" HEAD
+          ( cd dist && sha256sum ./* > SHA256SUMS )
+          echo "listing:"; ls -l dist
+          cat dist/BUILD_INFO.txt dist/SHA256SUMS
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel
+          path: dist/*
+
+      - name: Create draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          body: |
+            Linux 4.19.191 with the flow scheduler patch, for the
+            **OPPO Reno5 F (CPH2217, MT6779)** only.
+
+            `Image.gz` is a bare kernel image and cannot be flashed as it is.
+
+            **This kernel has not been booted on a phone yet.** See the README
+            for what was verified, and for the limitations.
+
+            This is a draft until the attached kernel has been booted and
+            confirmed working on real hardware.
+          files: dist/*
