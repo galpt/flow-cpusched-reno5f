@@ -153,7 +153,7 @@ cd flow-cpusched-reno5f
 The script works through four steps:
 
 1. It downloads the kernel and the vendor modules that OPPO published, and the Clang compiler that Google published for Android, each at a fixed commit.
-2. It applies the patches. `patches/0001-sched-fair-flow.patch` is the scheduler, and `patches/0002-scripts-build-on-current-distributions.patch` lets the scripts of the old kernel run on a current Linux distribution. The other three let the kernel load the driver modules that are already on the phone, as described in [Driver modules](#driver-modules).
+2. It applies the patches. `patches/0001-sched-fair-flow.patch` is the scheduler, and `patches/0002-scripts-build-on-current-distributions.patch` lets the scripts of the old kernel run on a current Linux distribution. The other three let the kernel load the driver modules that are already on the phone, as described in [Driver modules](#driver-modules). The patches in `patches/vendor` change the vendor files, as described in [Charging and touch panel](#charging-and-touch-panel).
 3. It configures the kernel with `k79v1_64_defconfig`, where the first patch enables `CONFIG_SCHED_FLOW`, and the third disables `CONFIG_MODULE_SIG_FORCE`.
 4. It builds the kernel, which is placed in `work/out/arch/arm64/boot/Image.gz`.
 
@@ -177,6 +177,15 @@ The drivers for Wi-Fi, Bluetooth, GPS and FM radio are separate modules on the p
 - `patches/0004-net-fix-__dst_negative_advice-race.patch` is a security fix from Linux 4.19.316, which changes a structure that the modules use.
 - `patches/0005-mmc-match-the-host-operations-of-the-phone.patch` adds a field to the operations of memory card hosts, which OPPO's kernel has and the published source lacks.
 
+### Charging and touch panel
+
+The device tree of the phone, which is not part of the kernel image, contains two settings that OPPO's kernel obeys and the published source does not know. OPPO has not published its code for them, so two patches add them again, based on a disassembly of the kernel in build `CPH2217_11_F.72`:
+
+- `patches/vendor/0001-charger-lower-the-voltage-limits-as-the-phone-asks.patch` lowers the charging voltage limits by the amount that the device tree gives, which is 40 mV. The battery is then normally charged to 4.395 V, as with OPPO's kernel, instead of 4.435 V.
+- `patches/vendor/0002-touchpanel-skip-the-suspend-when-the-bus-fails.patch` leaves the touch panel as it is when the connection to it fails while the screen turns off.
+
+Both were tested by running the changed functions on a computer with simulated values, but not with a real battery or touch panel.
+
 ### Releases
 
 The workflow `.github/workflows/build.yml` runs the same script for every tag that matches `v*`. It attaches the kernel, its `SHA256SUMS`, a `BUILD_INFO.txt` that records the commits, the compiler and the patches, the `.config`, the symbol versions and a source archive to a draft release. The draft is only published after the kernel has been booted and confirmed on a real phone.
@@ -184,7 +193,7 @@ The workflow `.github/workflows/build.yml` runs the same script for every tag th
 ## Limitations
 
 - The kernel has not been booted on a phone.
-- The kernel that OPPO ships has newer code for charging, the touch panel and graphics, which OPPO has not published. This kernel has the code of the published source instead.
+- The kernel that OPPO ships has newer code for charging, the touch panel and graphics, which OPPO has not published. This kernel has the code of the published source instead, apart from the two settings described in [Charging and touch panel](#charging-and-touch-panel).
 - The hints by which OPPO and MediaTek favour certain apps and CPUs have no effect while flow is on.
 - CPUs run at a higher frequency when idle or nearly idle than with the default scheduler, which can cost battery life and produce heat.
 - A single long computation spends less time on the fast cores than with the default scheduler.
