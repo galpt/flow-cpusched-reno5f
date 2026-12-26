@@ -65,6 +65,9 @@ echo ">> applying the patches"
 for p in "$HERE"/patches/*.patch; do
 	patch -d "$KERNEL" -p1 --forward < "$p"
 done
+for p in "$HERE"/patches/vendor/*.patch; do
+	patch -d "$WORK/tree" -p1 --forward < "$p"
+done
 
 export PATH="$WORK/clang/bin:$PATH"
 export LD_LIBRARY_PATH="$WORK/clang/lib64"

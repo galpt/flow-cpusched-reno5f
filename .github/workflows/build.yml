@@ -55,7 +55,7 @@ jobs:
             done
             echo "Compiler:       $(work/clang/bin/clang --version | head -n1)"
             echo "Patches (sha256):"
-            sha256sum patches/*.patch
+            sha256sum patches/*.patch patches/vendor/*.patch
           } > dist/BUILD_INFO.txt
           # Source archive: everything needed to rebuild (this repo's tree).
           git archive --format=tar.gz --prefix="flow-cpusched-reno5f/" \
