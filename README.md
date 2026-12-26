@@ -28,6 +28,7 @@ The change is compiled into the kernel, so flow is active from the moment the ph
   - [Differences from the original](#differences-from-the-original)
 - [Building from source](#building-from-source)
   - [Sources](#sources)
+  - [Driver modules](#driver-modules)
   - [Releases](#releases)
 - [Limitations](#limitations)
 - [See also](#see-also)
@@ -63,8 +64,9 @@ The port was built into the kernel of the phone, and into a kernel for the emula
 - No task got stuck in 40 seconds of heavy load, during which flow was switched on or off 517 times, CPUs were taken offline and back 325 times, and isolated 211 times.
 - The lock checker of the kernel reported nothing about flow.
 - The kernel of the phone builds with the patch, and all 13,147 versions of its exported symbols are the same as without it.
+- The 12 driver modules in OPPO's firmware `CPH2217_11_F.72`, among them those for Wi-Fi, Bluetooth, GPS and FM radio, expect the same symbol versions that the kernel has. All of them were accepted by the kernel in the emulator, where the one for FM radio then stopped because there was no radio chip.
 
-The boot on a phone, the battery life, the temperature, and the separate Wi-Fi and Bluetooth modules have not been tested.
+The boot on a phone, the battery life, the temperature, and the driver modules on their real hardware have not been tested.
 
 ## Installation
 
@@ -151,8 +153,8 @@ cd flow-cpusched-reno5f
 The script works through four steps:
 
 1. It downloads the kernel and the vendor modules that OPPO published, and the Clang compiler that Google published for Android, each at a fixed commit.
-2. It applies the patches. `patches/0001-sched-fair-flow.patch` is the scheduler, and `patches/0002-scripts-build-on-current-distributions.patch` lets the scripts of the old kernel run on a current Linux distribution.
-3. It configures the kernel with `k79v1_64_defconfig`, where the first patch enables `CONFIG_SCHED_FLOW`.
+2. It applies the patches. `patches/0001-sched-fair-flow.patch` is the scheduler, and `patches/0002-scripts-build-on-current-distributions.patch` lets the scripts of the old kernel run on a current Linux distribution. The other three let the kernel load the driver modules that are already on the phone, as described in [Driver modules](#driver-modules).
+3. It configures the kernel with `k79v1_64_defconfig`, where the first patch enables `CONFIG_SCHED_FLOW`, and the third disables `CONFIG_MODULE_SIG_FORCE`.
 4. It builds the kernel, which is placed in `work/out/arch/arm64/boot/Image.gz`.
 
 Contributions are welcome. A report about hardware should name the exact model it was tested on.
@@ -165,7 +167,15 @@ Contributions are welcome. A report about hardware should name the exact model i
 | [android_kernel_modules_oppo_mt6779](https://github.com/oppo-source/android_kernel_modules_oppo_mt6779) | The vendor files of this system-on-chip |
 | [android_kernel_modules_oppo_mt6765](https://github.com/oppo-source/android_kernel_modules_oppo_mt6765) | Vendor files that the release above leaves out |
 
-OPPO published the ColorOS 13 source under the name of another phone with the same system-on-chip, the OPPO F19. The configuration that the CPH2217 itself ships with may differ from `k79v1_64_defconfig`.
+OPPO published the ColorOS 13 source under the name of another phone with the same system-on-chip, the OPPO F19. The configuration that the CPH2217 itself ships with in build `CPH2217_11_F.72` enables the same options as `k79v1_64_defconfig`.
+
+### Driver modules
+
+The drivers for Wi-Fi, Bluetooth, GPS and FM radio are separate modules on the phone, which OPPO built for its own kernel. The source that OPPO published is from March 2023, and the build `CPH2217_11_F.72` is from April 2026. A kernel built from that source alone refuses nine of the 12 modules, even without flow. Three patches solve this:
+
+- `patches/0003-arm64-configs-accept-oppo-modules.patch` makes the kernel accept modules that are signed with a key it does not know, since only OPPO has the key of its modules. The kernel can then no longer tell whether such a module has been altered.
+- `patches/0004-net-fix-__dst_negative_advice-race.patch` is a security fix from Linux 4.19.316, which changes a structure that the modules use.
+- `patches/0005-mmc-match-the-host-operations-of-the-phone.patch` adds a field to the operations of memory card hosts, which OPPO's kernel has and the published source lacks.
 
 ### Releases
 
@@ -174,6 +184,7 @@ The workflow `.github/workflows/build.yml` runs the same script for every tag th
 ## Limitations
 
 - The kernel has not been booted on a phone.
+- The kernel that OPPO ships has newer code for charging, the touch panel and graphics, which OPPO has not published. This kernel has the code of the published source instead.
 - The hints by which OPPO and MediaTek favour certain apps and CPUs have no effect while flow is on.
 - CPUs run at a higher frequency when idle or nearly idle than with the default scheduler, which can cost battery life and produce heat.
 - A single long computation spends less time on the fast cores than with the default scheduler.
