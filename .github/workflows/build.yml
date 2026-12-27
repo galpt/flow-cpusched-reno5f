@@ -83,6 +83,12 @@ jobs:
 
             `Image.gz` is a bare kernel image and cannot be flashed as it is.
 
+            Once flow is installed, updates of the phone's firmware, ColorOS,
+            should be avoided. An update can replace the kernel with OPPO's
+            original one, and the phone then runs without flow. The first line of
+            `/proc/self/sched_flow` shows whether flow is still there, since the
+            file does not exist with OPPO's kernel.
+
             See the README for what was verified, and for the limitations.
 
             This is a draft until the attached kernel has been booted and
