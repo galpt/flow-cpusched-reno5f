@@ -6,7 +6,7 @@ Tasks are scored by how latency-critical they are. A task that wakes up takes an
 
 The change is compiled into the kernel, so flow is active from the moment the phone powers on, with no program to load and no service to start. It is a sibling of [flow-cpusched-mi4ag](https://github.com/galpt/flow-cpusched-mi4ag), which does the same for a router.
 
-> [!WARNING]
+> [!NOTE]
 > This kernel runs on **one phone**, and has only done so since December 27, 2026. What was tested is described in [Verification](#verification). The build produces a bare kernel image, not a file that can be flashed, and nothing here should be taken as instructions for flashing a phone.
 
 ## Contents
