@@ -7,7 +7,7 @@ Tasks are scored by how latency-critical they are. A task that wakes up takes an
 The change is compiled into the kernel, so flow is active from the moment the phone powers on, with no program to load and no service to start. It is a sibling of [flow-cpusched-mi4ag](https://github.com/galpt/flow-cpusched-mi4ag), which does the same for a router.
 
 > [!WARNING]
-> This kernel has **not been booted on a phone yet**. It was tested in an emulator only, as described in [Verification](#verification). The build produces a bare kernel image, not a file that can be flashed, and nothing here should be taken as instructions for flashing a phone.
+> This kernel runs on **one phone**, and has only done so since December 27, 2026. What was tested is described in [Verification](#verification). The build produces a bare kernel image, not a file that can be flashed, and nothing here should be taken as instructions for flashing a phone.
 
 ## Contents
 
@@ -29,6 +29,8 @@ The change is compiled into the kernel, so flow is active from the moment the ph
 - [Building from source](#building-from-source)
   - [Sources](#sources)
   - [Driver modules](#driver-modules)
+  - [Charging and touch panel](#charging-and-touch-panel)
+  - [Graphics driver](#graphics-driver)
   - [Releases](#releases)
 - [Limitations](#limitations)
 - [See also](#see-also)
@@ -61,30 +63,39 @@ OPPO sells other phones under nearly the same name, some of them with an entirel
 The port was built into the kernel of the phone, and into a kernel for the emulator QEMU from the same source. The following was checked on a computer.
 
 - The formulas gave the same results as the original code of scx_flow for 10 million random inputs.
-- No task got stuck in 40 seconds of heavy load, during which flow was switched on or off 517 times, CPUs were taken offline and back 325 times, and isolated 211 times.
+- No task got stuck in 40 seconds of heavy load, during which flow was switched on or off 489 times, CPUs were taken offline and back 278 times, and isolated 194 times.
 - The lock checker of the kernel reported nothing about flow.
+- The statistics stayed correct while 16 threads read them more than 100,000 times and flow was switched on and off.
 - The kernel of the phone builds with the patch, and all 13,147 versions of its exported symbols are the same as without it.
 - The 12 driver modules in OPPO's firmware `CPH2217_11_F.72`, among them those for Wi-Fi, Bluetooth, GPS and FM radio, expect the same symbol versions that the kernel has. All of them were accepted by the kernel in the emulator, where the one for FM radio then stopped because there was no radio chip.
 
-The boot on a phone, the battery life, the temperature, and the driver modules on their real hardware have not been tested.
+The kernel was then started on a CPH2217 with the build `CPH2217_11_F.72`, and the following was checked on the phone.
+
+- Android starts completely, and flow is on.
+- The same driver modules are loaded as with OPPO's kernel.
+- Mobile data on both SIM cards, Wi-Fi, charging over USB, and the touch panel work.
+- The cameras, sound, calls, Bluetooth, the fingerprint reader, and waking up after ten minutes with the screen off worked with the first version that was started. They were not all checked again after the [graphics driver](#graphics-driver) was updated.
+- The screen for the lock screen password, which was drawn with glitches before that update, is drawn correctly.
+
+The battery life, the temperature over a longer time, GPS, FM radio, and the stability over days have not been tested.
 
 ## Installation
 
-There is no installable file yet. A release would contain `Image.gz`, the compressed kernel alone. A phone starts a complete boot image instead, which also holds a ramdisk and a device tree, and it only accepts a changed one after its bootloader has been unlocked. Unlocking erases all data on the phone.
+There is no installable file yet. A release would contain `Image.gz`, the compressed kernel alone. A phone starts a complete boot image instead, which also holds a ramdisk and a device tree, and it only accepts a changed one after its bootloader has been unlocked. Unlocking erases all data on the phone. The phone in [Verification](#verification) runs OPPO's own boot image of the same build, in which only the kernel was replaced.
 
 ## Usage
 
-Flow needs no configuration. Its state can be read at any time in a root shell:
+Flow needs no configuration. Its state can be read at any time, without root access:
 
 ```sh
-cat /proc/sys/kernel/sched_flow
+head -n 1 /proc/self/sched_flow
 ```
 
-A value of 1 means that flow is deciding, and 0 means that the default scheduler is.
+The line ends in *on* while flow is deciding, and in *off* while the default scheduler is.
 
 ### Switching flow on and off
 
-The `kernel.sched_flow` sysctl takes effect immediately, without a reboot:
+The `kernel.sched_flow` sysctl takes effect immediately, without a reboot. Android only lets a root shell use it:
 
 ```sh
 echo 0 > /proc/sys/kernel/sched_flow   # the default scheduler
@@ -93,13 +104,45 @@ echo 1 > /proc/sys/kernel/sched_flow   # flow, on from boot
 
 ### Statistics
 
-The file `/proc/sys/kernel/sched_flow_stats` prints a table of what flow has decided since boot:
+The file `/proc/self/sched_flow` prints a table of what flow has decided since boot. It can be read without root access, in a terminal app on the phone or through `adb shell`:
 
 ```sh
-cat /proc/sys/kernel/sched_flow_stats
+cat /proc/self/sched_flow
 ```
 
-The counters only move while flow is on.
+This is the output on the phone, three minutes after it was started:
+
+```
+Flow scheduler (scx_flow 5.3.19): on
+
++------------------------+------------+
+| PLACEMENT              |      COUNT |
++------------------------+------------+
+| Sent to a CPU          |     790195 |
+| Taken from a queue     |     997529 |
+| Idle CPU woken up      |      78332 |
++------------------------+------------+
+| SLICES                 |      COUNT |
++------------------------+------------+
+| Kept the CPU           |      36303 |
+| Stopped while runnable |     540050 |
+| Asked to give up a CPU |     503059 |
+| sched_yield() gave way |       1595 |
++------------------------+------------+
+| STARTED LATE           |      COUNT |
++------------------------+------------+
+| Latency critical tasks |       2264 |
+| Other tasks            |     146903 |
++------------------------+------------+
+| SCORES                 |        NOW |
++------------------------+------------+
+| Average                |       1364 |
+| Highest                |       1959 |
+| Latency critical from  |       1662 |
++------------------------+------------+
+```
+
+The counters only move while flow is on. The file is renewed at most once per second, so that an app cannot use it to time what other apps do. A root shell can also read the table in `/proc/sys/kernel/sched_flow_stats`, which is always up to date.
 
 - The *placement* block counts tasks sent straight to a CPU as they woke up, tasks that a CPU took from a queue, and idle CPUs woken up for a queued task.
 - The *slices* block counts how often a task kept the CPU on a new slice, was stopped while still runnable, was asked to give up its CPU for another, or let a waiting task run through `sched_yield()`.
@@ -153,7 +196,7 @@ cd flow-cpusched-reno5f
 The script works through four steps:
 
 1. It downloads the kernel and the vendor modules that OPPO published, and the Clang compiler that Google published for Android, each at a fixed commit.
-2. It applies the patches. `patches/0001-sched-fair-flow.patch` is the scheduler, and `patches/0002-scripts-build-on-current-distributions.patch` lets the scripts of the old kernel run on a current Linux distribution. The other three let the kernel load the driver modules that are already on the phone, as described in [Driver modules](#driver-modules). The patches in `patches/vendor` change the vendor files, as described in [Charging and touch panel](#charging-and-touch-panel).
+2. It applies the patches. `patches/0001-sched-fair-flow.patch` is the scheduler, and `patches/0002-scripts-build-on-current-distributions.patch` lets the scripts of the old kernel run on a current Linux distribution. The next three let the kernel load the driver modules that are already on the phone, as described in [Driver modules](#driver-modules), and the last one updates the [graphics driver](#graphics-driver). The patches in `patches/vendor` change the vendor files, as described in [Charging and touch panel](#charging-and-touch-panel).
 3. It configures the kernel with `k79v1_64_defconfig`, where the first patch enables `CONFIG_SCHED_FLOW`, and the third disables `CONFIG_MODULE_SIG_FORCE`.
 4. It builds the kernel, which is placed in `work/out/arch/arm64/boot/Image.gz`.
 
@@ -184,7 +227,13 @@ The device tree of the phone, which is not part of the kernel image, contains tw
 - `patches/vendor/0001-charger-lower-the-voltage-limits-as-the-phone-asks.patch` lowers the charging voltage limits by the amount that the device tree gives, which is 40 mV. The battery is then normally charged to 4.395 V, as with OPPO's kernel, instead of 4.435 V.
 - `patches/vendor/0002-touchpanel-skip-the-suspend-when-the-bus-fails.patch` leaves the touch panel as it is when the connection to it fails while the screen turns off.
 
-Both were tested by running the changed functions on a computer with simulated values, but not with a real battery or touch panel.
+Both were tested by running the changed functions on a computer with simulated values. The phone charges and its touch panel works with them, but the voltage of a full battery and a failing connection have not been tested on the phone.
+
+### Graphics driver
+
+The published source contains an older revision of the driver for the PowerVR graphics processor than the kernel in build `CPH2217_11_F.72`. The graphics libraries of the phone use calls that this older revision does not have, and the screen for the lock screen password was drawn with glitches.
+
+`patches/0006-gpu-rgx-match-the-driver-of-the-phone.patch` updates the driver. The code comes from the source that Samsung published for the Galaxy A13, in a [copy on GitHub](https://github.com/physwizz/A137f), which has the same version of the driver, 1.13 build 5776728. It was compared with a disassembly of OPPO's kernel, and changes that OPPO's kernel does not have were left out. The parts of the driver for this system-on-chip are still those that OPPO published.
 
 ### Releases
 
@@ -192,8 +241,8 @@ The workflow `.github/workflows/build.yml` runs the same script for every tag th
 
 ## Limitations
 
-- The kernel has not been booted on a phone.
-- The kernel that OPPO ships has newer code for charging, the touch panel and graphics, which OPPO has not published. This kernel has the code of the published source instead, apart from the two settings described in [Charging and touch panel](#charging-and-touch-panel).
+- The kernel has only been started on a single phone, and not for longer than a few hours.
+- The kernel that OPPO ships has newer code for charging and the touch panel, which OPPO has not published. This kernel has the code of the published source instead, apart from the two settings described in [Charging and touch panel](#charging-and-touch-panel).
 - The hints by which OPPO and MediaTek favour certain apps and CPUs have no effect while flow is on.
 - CPUs run at a higher frequency when idle or nearly idle than with the default scheduler, which can cost battery life and produce heat.
 - A single long computation spends less time on the fast cores than with the default scheduler.

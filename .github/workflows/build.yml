@@ -83,8 +83,7 @@ jobs:
 
             `Image.gz` is a bare kernel image and cannot be flashed as it is.
 
-            **This kernel has not been booted on a phone yet.** See the README
-            for what was verified, and for the limitations.
+            See the README for what was verified, and for the limitations.
 
             This is a draft until the attached kernel has been booted and
             confirmed working on real hardware.
