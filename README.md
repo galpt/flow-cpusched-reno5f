@@ -86,6 +86,8 @@ The battery life, the temperature over a longer time, FM radio, and the stabilit
 
 There is no file that can be installed directly. A release contains `Image.gz`, the compressed kernel alone. A phone starts a complete boot image instead, which also holds a ramdisk and a device tree, and it only accepts a changed one after its bootloader has been unlocked. Unlocking erases all data on the phone. The phone in [Verification](#verification) runs OPPO's own boot image of the same build, in which only the kernel was replaced.
 
+Once flow is installed, updates of the phone's firmware, ColorOS, should be avoided. An update can replace the kernel with OPPO's original one, and the phone then runs without flow. The first line of `/proc/self/sched_flow` shows whether flow is still there, since the file does not exist with OPPO's kernel.
+
 ## Usage
 
 Flow needs no configuration. Its state can be read at any time, without root access:

@@ -86,6 +86,8 @@ Daya tahan baterai, suhu dalam waktu yang lebih lama, radio FM, dan kestabilan s
 
 Tidak ada berkas yang dapat dipasang secara langsung. Sebuah rilis berisi `Image.gz`, yaitu kernel terkompresi saja. Ponsel menjalankan *boot image* lengkap, yang juga memuat ramdisk dan *device tree*, dan hanya menerima *boot image* yang telah diubah setelah bootloader-nya dibuka. Pembukaan bootloader menghapus semua data pada ponsel. Ponsel dalam [Verifikasi](#verifikasi) menjalankan *boot image* milik OPPO dari build yang sama, dengan hanya kernelnya yang diganti.
 
+Setelah flow terpasang, pembaruan firmware ponsel, yaitu ColorOS, sebaiknya dihindari. Pembaruan dapat mengganti kernel ini dengan kernel asli OPPO, sehingga ponsel berjalan tanpa flow. Baris pertama `/proc/self/sched_flow` menunjukkan apakah flow masih ada, karena berkas tersebut tidak ada pada kernel OPPO.
+
 ## Penggunaan
 
 Flow tidak memerlukan konfigurasi. Statusnya dapat dibaca kapan saja, tanpa akses root:
