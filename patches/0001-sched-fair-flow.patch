@@ -9,6 +9,36 @@ diff -urN a/arch/arm64/configs/k79v1_64_defconfig b/arch/arm64/configs/k79v1_64_
  #CONFIG_OPLUS_FEATURE_SCHED_SPREAD=y
  #endif /* OPLUS_FEATURE_SCHED_ASSIST */
  #ifdef OPLUS_FEATURE_WIFI_CAPCENTER
+diff -urN a/fs/proc/base.c b/fs/proc/base.c
+--- a/fs/proc/base.c
++++ b/fs/proc/base.c
+@@ -3043,6 +3043,9 @@
+ #ifdef CONFIG_SCHED_INFO
+ 	ONE("schedstat",  S_IRUGO, proc_pid_schedstat),
+ #endif
++#ifdef CONFIG_SCHED_FLOW
++	ONE("sched_flow", S_IRUGO, proc_pid_sched_flow),
++#endif
+ #ifdef CONFIG_LATENCYTOP
+ 	REG("latency",  S_IRUGO, proc_lstats_operations),
+ #endif
+diff -urN a/include/linux/sched/debug.h b/include/linux/sched/debug.h
+--- a/include/linux/sched/debug.h
++++ b/include/linux/sched/debug.h
+@@ -41,6 +41,13 @@
+ extern void proc_sched_set_task(struct task_struct *p);
+ #endif
+ 
++#ifdef CONFIG_SCHED_FLOW
++struct pid;
++struct seq_file;
++extern int proc_pid_sched_flow(struct seq_file *m, struct pid_namespace *ns,
++			       struct pid *pid, struct task_struct *task);
++#endif
++
+ /* Attach to any functions which should be ignored in wchan output. */
+ #define __sched		__attribute__((__section__(".sched.text")))
+ 
 diff -urN a/include/linux/sched.h b/include/linux/sched.h
 --- a/include/linux/sched.h
 +++ b/include/linux/sched.h
@@ -72,7 +102,7 @@ diff -urN a/include/linux/sched.h b/include/linux/sched.h
 diff -urN a/init/Kconfig b/init/Kconfig
 --- a/init/Kconfig
 +++ b/init/Kconfig
-@@ -1130,6 +1130,26 @@
+@@ -1130,6 +1130,27 @@
  
  	  If unsure, say N here.
  
@@ -90,7 +120,8 @@ diff -urN a/init/Kconfig b/init/Kconfig
 +
 +	  It is on from boot. Writing 0 to /proc/sys/kernel/sched_flow moves
 +	  all tasks back to CFS, and writing 1 returns them.
-+	  /proc/sys/kernel/sched_flow_stats shows what has been decided.
++	  /proc/sys/kernel/sched_flow_stats shows what has been decided, and
++	  so does /proc/self/sched_flow, which Android apps can read too.
 +
 +	  While it is on, the shares and the bandwidth limits of cgroups have
 +	  no effect, and the load of fair tasks is not tracked. The schedutil
@@ -3821,11 +3852,16 @@ diff -urN a/kernel/sched/flow.h b/kernel/sched/flow.h
 diff -urN a/kernel/sched/flow_stats.h b/kernel/sched/flow_stats.h
 --- a/kernel/sched/flow_stats.h
 +++ b/kernel/sched/flow_stats.h
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,148 @@
 +/* SPDX-License-Identifier: GPL-2.0 */
 +/*
 + * What flow has decided since boot, as a table in
-+ * /proc/sys/kernel/sched_flow_stats.
++ * /proc/sys/kernel/sched_flow_stats and in /proc/PID/sched_flow.
++ *
++ * Android keeps apps away from the first file, but lets each process read its
++ * own directory, so /proc/self/sched_flow shows the table without root. It
++ * covers the whole system, and is the same for every process. The table there
++ * is renewed once a second at most, so that an app cannot time what others do.
 + *
 + * The counters only move while flow makes the decisions, so a table that
 + * changes between two reads shows that it does. Each CPU counts on its own,
@@ -3864,7 +3900,7 @@ diff -urN a/kernel/sched/flow_stats.h b/kernel/sched/flow_stats.h
 +	__this_cpu_inc(flow_stats[stat]);
 +}
 +
-+#ifdef CONFIG_SYSCTL
++#if defined(CONFIG_SYSCTL) || defined(CONFIG_PROC_FS)
 +
 +#define FLOW_TABLE_SIZE	2560
 +#define FLOW_TABLE_RULE	"+------------------------+------------+\n"
@@ -3897,17 +3933,11 @@ diff -urN a/kernel/sched/flow_stats.h b/kernel/sched/flow_stats.h
 +	return total;
 +}
 +
-+static int flow_stats_show(struct ctl_table *table, int write, void __user *buffer,
-+			   size_t *lenp, loff_t *ppos)
++/* Write the table to @buf, which holds FLOW_TABLE_SIZE bytes. */
++static void flow_print_table(char *buf)
 +{
-+	struct ctl_table text = { .maxlen = FLOW_TABLE_SIZE };
 +	size_t len;
-+	char *buf;
-+	int i, ret;
-+
-+	buf = kmalloc(FLOW_TABLE_SIZE, GFP_KERNEL);
-+	if (!buf)
-+		return -ENOMEM;
++	int i;
 +
 +	len = scnprintf(buf, FLOW_TABLE_SIZE, "Flow scheduler (scx_flow 5.3.19): %s\n\n",
 +			flow_enabled() ? "on" : "off");
@@ -3920,20 +3950,55 @@ diff -urN a/kernel/sched/flow_stats.h b/kernel/sched/flow_stats.h
 +		len += scnprintf(buf + len, FLOW_TABLE_SIZE - len, FLOW_TABLE_ROW, row->name,
 +				 flow_stat_total(row->stat));
 +	}
-+	len += scnprintf(buf + len, FLOW_TABLE_SIZE - len, FLOW_TABLE_HEAD
-+			 FLOW_TABLE_ROW FLOW_TABLE_ROW FLOW_TABLE_ROW FLOW_TABLE_RULE,
-+			 "SCORES", "NOW",
-+			 "Average", (unsigned long)READ_ONCE(flow_scores.avg),
-+			 "Highest", (unsigned long)READ_ONCE(flow_scores.max),
-+			 "Latency critical from", (unsigned long)READ_ONCE(flow_scores.bar));
++	scnprintf(buf + len, FLOW_TABLE_SIZE - len, FLOW_TABLE_HEAD
++		  FLOW_TABLE_ROW FLOW_TABLE_ROW FLOW_TABLE_ROW FLOW_TABLE_RULE,
++		  "SCORES", "NOW",
++		  "Average", (unsigned long)READ_ONCE(flow_scores.avg),
++		  "Highest", (unsigned long)READ_ONCE(flow_scores.max),
++		  "Latency critical from", (unsigned long)READ_ONCE(flow_scores.bar));
++}
 +
++#endif /* CONFIG_SYSCTL || CONFIG_PROC_FS */
++
++#ifdef CONFIG_SYSCTL
++static int flow_stats_show(struct ctl_table *table, int write, void __user *buffer,
++			   size_t *lenp, loff_t *ppos)
++{
++	struct ctl_table text = { .maxlen = FLOW_TABLE_SIZE };
++	char *buf;
++	int ret;
++
++	buf = kmalloc(FLOW_TABLE_SIZE, GFP_KERNEL);
++	if (!buf)
++		return -ENOMEM;
++
++	flow_print_table(buf);
 +	text.data = buf;
 +	ret = proc_dostring(&text, 0, buffer, lenp, ppos);
 +	kfree(buf);
 +	return ret;
 +}
-+
 +#endif /* CONFIG_SYSCTL */
++
++#ifdef CONFIG_PROC_FS
++/* Provides /proc/PID/sched_flow. */
++int proc_pid_sched_flow(struct seq_file *m, struct pid_namespace *ns, struct pid *pid,
++			struct task_struct *task)
++{
++	static DEFINE_MUTEX(lock);
++	static char table[FLOW_TABLE_SIZE];
++	static unsigned long renew_at;
++
++	mutex_lock(&lock);
++	if (!table[0] || time_after_eq(jiffies, renew_at)) {
++		flow_print_table(table);
++		renew_at = jiffies + HZ;
++	}
++	seq_puts(m, table);
++	mutex_unlock(&lock);
++	return 0;
++}
++#endif /* CONFIG_PROC_FS */
 +
 +#endif /* _KERNEL_SCHED_FLOW_STATS_H */
 diff -urN a/kernel/sched/idle.c b/kernel/sched/idle.c
