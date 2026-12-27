@@ -1,5 +1,8 @@
 # flow-cpusched-reno5f
 
+| **English** | [Bahasa Indonesia](README_id_ID.md) | [简体中文](README_zh_CN.md) |
+|---|---|---|
+
 **flow-cpusched-reno5f** is a patch for the kernel of one phone, the OPPO Reno5 F (CPH2217). The default CPU scheduler of its Linux 4.19.191 kernel is the *Completely Fair Scheduler* (CFS), extended by MediaTek and OPPO, and the patch makes it decide the way the default mode of [scx_flow](https://github.com/galpt/scx_flow_new/tree/archive/5.3.19) 5.3.19 does.
 
 Tasks are scored by how latency-critical they are. A task that wakes up takes an idle CPU or that of a clearly less critical task, and otherwise waits by a virtual deadline derived from its score. Short, interactive work goes to the fast cores of the phone first, and long computations go to the slow ones.
