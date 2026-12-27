@@ -237,7 +237,7 @@ The published source contains an older revision of the driver for the PowerVR gr
 
 ### Releases
 
-The workflow `.github/workflows/build.yml` runs the same script for every tag that matches `v*`. It attaches the kernel, its `SHA256SUMS`, a `BUILD_INFO.txt` that records the commits, the compiler and the patches, the `.config`, the symbol versions and a source archive to a draft release. The draft is only published after the kernel has been booted and confirmed on a real phone.
+The workflow `.github/workflows/build.yml` runs the same script for every tag that matches `v*`. It attaches the kernel, its `SHA256SUMS`, a `BUILD_INFO.txt` that records the commits, the compiler and the patches, the `.config`, the symbol versions and a source archive to a draft release. The draft is only published after a kernel built from the same patches has been booted and confirmed on a real phone. The release notes state whether the attached file itself was started on one.
 
 ## Limitations
 
