@@ -76,11 +76,11 @@ Kernel tersebut kemudian dijalankan pada sebuah CPH2217 dengan build `CPH2217_11
 
 - Android menyala sepenuhnya, dan flow aktif.
 - Modul driver yang dimuat sama dengan yang dimuat pada kernel OPPO.
-- Data seluler pada kedua kartu SIM, Wi-Fi, pengisian daya melalui USB, dan panel sentuh berfungsi.
+- Data seluler pada kedua kartu SIM, Wi-Fi, GPS, pengisian daya melalui USB, dan panel sentuh berfungsi.
 - Kamera, suara, panggilan, Bluetooth, pembaca sidik jari, dan bangunnya ponsel setelah layar mati selama sepuluh menit berfungsi pada versi pertama yang dijalankan. Tidak semuanya diperiksa lagi setelah [driver grafis](#driver-grafis) diperbarui.
 - Layar kata sandi pada layar kunci, yang tampil dengan gangguan gambar sebelum pembaruan itu, kini tampil dengan benar.
 
-Daya tahan baterai, suhu dalam waktu yang lebih lama, GPS, radio FM, dan kestabilan selama berhari-hari belum diuji.
+Daya tahan baterai, suhu dalam waktu yang lebih lama, radio FM, dan kestabilan selama berhari-hari belum diuji.
 
 ## Pemasangan
 

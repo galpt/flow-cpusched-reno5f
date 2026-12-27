@@ -76,11 +76,11 @@ The kernel was then started on a CPH2217 with the build `CPH2217_11_F.72`, and t
 
 - Android starts completely, and flow is on.
 - The same driver modules are loaded as with OPPO's kernel.
-- Mobile data on both SIM cards, Wi-Fi, charging over USB, and the touch panel work.
+- Mobile data on both SIM cards, Wi-Fi, GPS, charging over USB, and the touch panel work.
 - The cameras, sound, calls, Bluetooth, the fingerprint reader, and waking up after ten minutes with the screen off worked with the first version that was started. They were not all checked again after the [graphics driver](#graphics-driver) was updated.
 - The screen for the lock screen password, which was drawn with glitches before that update, is drawn correctly.
 
-The battery life, the temperature over a longer time, GPS, FM radio, and the stability over days have not been tested.
+The battery life, the temperature over a longer time, FM radio, and the stability over days have not been tested.
 
 ## Installation
 
