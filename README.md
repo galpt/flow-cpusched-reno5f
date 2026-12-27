@@ -81,7 +81,7 @@ The battery life, the temperature over a longer time, GPS, FM radio, and the sta
 
 ## Installation
 
-There is no installable file yet. A release would contain `Image.gz`, the compressed kernel alone. A phone starts a complete boot image instead, which also holds a ramdisk and a device tree, and it only accepts a changed one after its bootloader has been unlocked. Unlocking erases all data on the phone. The phone in [Verification](#verification) runs OPPO's own boot image of the same build, in which only the kernel was replaced.
+There is no file that can be installed directly. A release contains `Image.gz`, the compressed kernel alone. A phone starts a complete boot image instead, which also holds a ramdisk and a device tree, and it only accepts a changed one after its bootloader has been unlocked. Unlocking erases all data on the phone. The phone in [Verification](#verification) runs OPPO's own boot image of the same build, in which only the kernel was replaced.
 
 ## Usage
 
