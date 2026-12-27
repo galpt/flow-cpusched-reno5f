@@ -91,6 +91,7 @@ jobs:
 
             See the README for what was verified, and for the limitations.
 
-            This is a draft until the attached kernel has been booted and
-            confirmed working on real hardware.
+            The attached kernel is compiled from source code that was tested on a
+            real OPPO Reno5 F before it was tagged for release. While this release
+            is a draft, only a final check of the attached files is left.
           files: dist/*
