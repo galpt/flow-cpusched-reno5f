@@ -10,7 +10,7 @@ Setiap tugas diberi skor berdasarkan seberapa kritis latensinya. Tugas yang baru
 Perubahan ini dikompilasi langsung ke dalam kernel, sehingga flow sudah aktif sejak ponsel dinyalakan, tanpa program yang perlu dimuat dan tanpa layanan yang perlu dijalankan. Proyek ini bersaudara dengan [flow-cpusched-mi4ag](https://github.com/galpt/flow-cpusched-mi4ag), yang melakukan hal yang sama untuk sebuah router.
 
 > [!NOTE]
-> Kernel ini berjalan pada **satu ponsel**, dan baru sejak 27 Desember 2026. Hal-hal yang telah diuji dijelaskan dalam [Verifikasi](#verifikasi). Proses build menghasilkan image kernel saja, bukan berkas yang dapat di-*flash*, dan tidak ada bagian dari dokumen ini yang boleh dianggap sebagai petunjuk untuk melakukan *flash* pada ponsel.
+> Kernel ini diuji pada **satu ponsel**, tempat kernel ini berjalan selama 16 jam sejak 27 Desember 2026. Hal-hal yang telah diuji dijelaskan dalam [Verifikasi](#verifikasi). Proses build menghasilkan image kernel saja, bukan berkas yang dapat di-*flash*, dan tidak ada bagian dari dokumen ini yang boleh dianggap sebagai petunjuk untuk melakukan *flash* pada ponsel.
 
 ## Daftar isi
 
@@ -246,7 +246,7 @@ Alur kerja `.github/workflows/build.yml` menjalankan skrip yang sama untuk setia
 
 ## Keterbatasan
 
-- Kernel ini baru dijalankan pada satu ponsel, dan tidak lebih dari beberapa jam.
+- Kernel ini baru dijalankan pada satu ponsel, dan tidak lebih dari 16 jam.
 - Kernel yang disertakan OPPO memiliki kode yang lebih baru untuk pengisian daya dan panel sentuh, yang belum diterbitkan OPPO. Kernel ini menggunakan kode dari kode sumber yang diterbitkan, kecuali dua pengaturan yang dijelaskan dalam [Pengisian daya dan panel sentuh](#pengisian-daya-dan-panel-sentuh).
 - Petunjuk yang digunakan OPPO dan MediaTek untuk mengutamakan aplikasi dan CPU tertentu tidak berpengaruh selama flow aktif.
 - CPU berjalan pada frekuensi yang lebih tinggi ketika menganggur atau hampir menganggur dibandingkan dengan pada penjadwal bawaan, yang dapat mengurangi daya tahan baterai dan menimbulkan panas.

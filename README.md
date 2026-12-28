@@ -10,7 +10,7 @@ Tasks are scored by how latency-critical they are. A task that wakes up takes an
 The change is compiled into the kernel, so flow is active from the moment the phone powers on, with no program to load and no service to start. It is a sibling of [flow-cpusched-mi4ag](https://github.com/galpt/flow-cpusched-mi4ag), which does the same for a router.
 
 > [!NOTE]
-> This kernel runs on **one phone**, and has only done so since December 27, 2026. What was tested is described in [Verification](#verification). The build produces a bare kernel image, not a file that can be flashed, and nothing here should be taken as instructions for flashing a phone.
+> This kernel was tested on **one phone**, where it ran for 16 hours from December 27, 2026. What was tested is described in [Verification](#verification). The build produces a bare kernel image, not a file that can be flashed, and nothing here should be taken as instructions for flashing a phone.
 
 ## Contents
 
@@ -246,7 +246,7 @@ The workflow `.github/workflows/build.yml` runs the same script for every tag th
 
 ## Limitations
 
-- The kernel has only been started on a single phone, and not for longer than a few hours.
+- The kernel has only been started on a single phone, and not for longer than 16 hours.
 - The kernel that OPPO ships has newer code for charging and the touch panel, which OPPO has not published. This kernel has the code of the published source instead, apart from the two settings described in [Charging and touch panel](#charging-and-touch-panel).
 - The hints by which OPPO and MediaTek favour certain apps and CPUs have no effect while flow is on.
 - CPUs run at a higher frequency when idle or nearly idle than with the default scheduler, which can cost battery life and produce heat.
