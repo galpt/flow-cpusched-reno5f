@@ -4,7 +4,8 @@
 #
 # Usage:
 #   ./build.sh [path-to-work-directory]
-# With no argument it downloads and builds everything in ./work.
+# With no argument it downloads and builds everything in ./work. The source
+# archive of a release already has the sources in there.
 
 set -eu
 
@@ -32,11 +33,12 @@ OUT="$WORK/out"
 
 # fetch <url> <commit> <directory>
 fetch() {
-	[ "$(git -C "$3" rev-parse -q --verify HEAD 2>/dev/null)" = "$2" ] && return
+	[ "$(cat "$3.commit" 2>/dev/null)" = "$2" ] && return
 	echo ">> fetching $1"
 	git init -q "$3"
 	git -C "$3" fetch -q --depth 1 "$1" "$2"
 	git -C "$3" checkout -q --detach FETCH_HEAD
+	echo "$2" > "$3.commit"
 }
 
 fetch "$KERNEL_REPO" "$KERNEL_COMMIT" "$WORK/src/kernel"

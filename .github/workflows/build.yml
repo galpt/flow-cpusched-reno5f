@@ -34,7 +34,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             build-essential bc bison flex cpio curl git kmod libelf-dev \
-            libssl-dev openssl patch python3 rsync
+            libssl-dev openssl patch python3 rsync xz-utils
 
       - name: Build
         run: ./build.sh "${GITHUB_WORKSPACE}/work"
@@ -51,15 +51,15 @@ jobs:
           {
             echo "Linux version:  $(cat "$OUT/include/config/kernel.release")"
             for s in kernel modules modules-mt6765; do
-              echo "OPPO $s commit: $(git -C "work/src/$s" rev-parse HEAD)"
+              echo "OPPO $s commit: $(cat "work/src/$s.commit")"
             done
             echo "Compiler:       $(work/clang/bin/clang --version | head -n1)"
             echo "Patches (sha256):"
             sha256sum patches/*.patch patches/vendor/*.patch
           } > dist/BUILD_INFO.txt
-          # Source archive: everything needed to rebuild (this repo's tree).
-          git archive --format=tar.gz --prefix="flow-cpusched-reno5f/" \
-            -o "dist/flow-cpusched-reno5f-src.tar.gz" HEAD
+          cp LICENSE dist/
+          ./source-archive.sh "${GITHUB_WORKSPACE}/work" \
+            dist/flow-cpusched-reno5f-source.tar.xz
           ( cd dist && sha256sum ./* > SHA256SUMS )
           echo "listing:"; ls -l dist
           cat dist/BUILD_INFO.txt dist/SHA256SUMS
@@ -88,6 +88,11 @@ jobs:
             original one, and the phone then runs without flow. The first line of
             `/proc/self/sched_flow` shows whether flow is still there, since the
             file does not exist with OPPO's kernel.
+
+            The kernel is licensed under the GNU General Public License,
+            version 2, which is attached as `LICENSE`. Its complete source is
+            `flow-cpusched-reno5f-source.tar.xz`, and running `build.sh` in it
+            builds the kernel.
 
             See the README for what was verified, and for the limitations.
 

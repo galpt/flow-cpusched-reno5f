@@ -7,6 +7,8 @@ Read the property, and lower the voltage that is set in the charger and the
 limits for a full battery, for recharging, for the end of the fast charge and
 for overvoltage. As in the shipped kernel, the reduction is at most 150 mV.
 
+Changed by Galih Tama in December 2026.
+
 diff -urN a/vendor/oplus/kernel/charger/oplus_charger.c b/vendor/oplus/kernel/charger/oplus_charger.c
 --- a/vendor/oplus/kernel/charger/oplus_charger.c
 +++ b/vendor/oplus/kernel/charger/oplus_charger.c

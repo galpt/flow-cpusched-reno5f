@@ -3,6 +3,8 @@ source does not know. The kernel that OPPO ships then leaves the touch panel as
 it is, when the bus fails while touch points are read as the screen turns off.
 It does not send the panel the commands for suspend, which would fail too.
 
+Changed by Galih Tama in December 2026.
+
 diff -urN a/vendor/oplus/kernel/touchpanel/oplus_touchscreen/touchpanel_common_driver.c b/vendor/oplus/kernel/touchpanel/oplus_touchscreen/touchpanel_common_driver.c
 --- a/vendor/oplus/kernel/touchpanel/oplus_touchscreen/touchpanel_common_driver.c
 +++ b/vendor/oplus/kernel/touchpanel/oplus_touchscreen/touchpanel_common_driver.c

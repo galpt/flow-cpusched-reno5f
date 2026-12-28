@@ -1,3 +1,11 @@
+Subject: gpu: rgx: match the driver of the phone
+
+Update the driver to the revision that the graphics libraries of the phone
+expect. The code comes from the source that Samsung published for the Galaxy
+A13, https://github.com/physwizz/A137f, which has the same driver version.
+
+Changed by Galih Tama in December 2026.
+
 diff -urN a/drivers/gpu/mediatek/gpu_rgx/m1.13ED5776728/generated/rogue/cache_bridge/server_cache_bridge.c b/drivers/gpu/mediatek/gpu_rgx/m1.13ED5776728/generated/rogue/cache_bridge/server_cache_bridge.c
 --- a/drivers/gpu/mediatek/gpu_rgx/m1.13ED5776728/generated/rogue/cache_bridge/server_cache_bridge.c
 +++ b/drivers/gpu/mediatek/gpu_rgx/m1.13ED5776728/generated/rogue/cache_bridge/server_cache_bridge.c

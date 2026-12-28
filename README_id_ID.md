@@ -242,7 +242,9 @@ Kode sumber yang diterbitkan berisi revisi driver prosesor grafis PowerVR yang l
 
 ### Rilis
 
-Alur kerja `.github/workflows/build.yml` menjalankan skrip yang sama untuk setiap tag yang cocok dengan `v*`. Alur kerja tersebut melampirkan kernel, `SHA256SUMS`-nya, `BUILD_INFO.txt` yang mencatat commit, kompilator, dan *patch*, serta `.config`, versi simbol, dan arsip kode sumber ke sebuah rilis draf. Draf itu baru diterbitkan setelah kernel yang dibangun dari *patch* yang sama dijalankan dan dipastikan berfungsi pada ponsel nyata. Catatan rilis menyebutkan apakah berkas yang dilampirkan itu sendiri pernah dijalankan pada ponsel.
+Alur kerja `.github/workflows/build.yml` menjalankan skrip yang sama untuk setiap tag yang cocok dengan `v*`. Alur kerja tersebut melampirkan kernel, `SHA256SUMS`-nya, `BUILD_INFO.txt` yang mencatat commit, kompilator, dan *patch*, serta `.config`, versi simbol, dan lisensi ke sebuah rilis draf. Draf itu baru diterbitkan setelah kernel yang dibangun dari *patch* yang sama dijalankan dan dipastikan berfungsi pada ponsel nyata. Catatan rilis menyebutkan apakah berkas yang dilampirkan itu sendiri pernah dijalankan pada ponsel.
+
+Alur kerja tersebut juga melampirkan `flow-cpusched-reno5f-source.tar.xz`, yang dikemas oleh `source-archive.sh`. Arsip ini berisi kode sumber lengkap kernel, yaitu repositori ini dan semua berkas dari ketiga repositori OPPO, sehingga kernel tetap dapat dibangun jika repositori-repositori itu tidak lagi tersedia. Hanya kompilator yang diunduh ketika `build.sh` dijalankan di dalamnya.
 
 ## Keterbatasan
 
