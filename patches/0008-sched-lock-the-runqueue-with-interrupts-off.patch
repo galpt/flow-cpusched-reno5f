@@ -1,0 +1,21 @@
+Subject: sched: lock the runqueue with interrupts off at boot
+
+migration_init() took the lock with interrupts on. The timer interrupt takes
+the same lock, so at the wrong moment the kernel could have hung while booting.
+
+Changed by Galih Tama in December 2026.
+
+--- a/kernel/sched/core.c
++++ b/kernel/sched/core.c
+@@ -6963,9 +6963,9 @@
+ #if defined(OPLUS_FEATURE_SCHED_ASSIST) && defined(CONFIG_SCHED_WALT)
+ 	struct rq_flags rf;
+ 
+-	rq_lock(rq, &rf);
++	rq_lock_irqsave(rq, &rf);
+ 	walt_set_window_start(rq, &rf);
+-	rq_unlock(rq, &rf);
++	rq_unlock_irqrestore(rq, &rf);
+ #endif /* defined(OPLUS_FEATURE_SCHED_ASSIST) && defined(CONFIG_SCHED_WALT) */
+ 
+ 	rq->calc_load_update = calc_load_update;

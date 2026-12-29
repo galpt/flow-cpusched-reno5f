@@ -201,7 +201,7 @@ cd flow-cpusched-reno5f
 该脚本依次执行四个步骤：
 
 1. 下载OPPO发布的内核和厂商模块，以及Google为Android发布的Clang编译器，各自使用固定的提交。
-2. 应用补丁。`patches/0001-sched-fair-flow.patch`是调度器本身，`patches/0002-scripts-build-on-current-distributions.patch`使这个旧内核的脚本能够在当前的Linux发行版上运行。接下来的三个补丁使内核能够加载手机上已有的驱动模块，详见[驱动模块](#驱动模块)；第六个补丁更新[图形驱动](#图形驱动)。`patches/0007-mm-swap-do-not-map-stale-pages-from-zram.patch`采用后续版本所作的改动，修复了Linux 4.19的一个错误：当压缩内存中的同一页被同时读取两次时，程序得到的可能是零，而不是自己的数据。`patches/vendor`中的补丁修改厂商文件，详见[充电与触摸屏](#充电与触摸屏)。
+2. 应用补丁。`patches/0001-sched-fair-flow.patch`是调度器本身，`patches/0002-scripts-build-on-current-distributions.patch`使这个旧内核的脚本能够在当前的Linux发行版上运行。接下来的三个补丁使内核能够加载手机上已有的驱动模块，详见[驱动模块](#驱动模块)；第六个补丁更新[图形驱动](#图形驱动)。`patches/0007-mm-swap-do-not-map-stale-pages-from-zram.patch`采用后续版本所作的改动，修复了Linux 4.19的一个错误：当压缩内存中的同一页被同时读取两次时，程序得到的可能是零，而不是自己的数据。`patches/0008-sched-lock-the-runqueue-with-interrupts-off.patch`在启动初期持有调度器的锁时关闭中断，因为需要同一把锁的定时器中断可能使内核在此处挂起。`patches/vendor`中的补丁修改厂商文件，详见[充电与触摸屏](#充电与触摸屏)。
 3. 使用`k79v1_64_defconfig`配置内核，其中第一个补丁启用了`CONFIG_SCHED_FLOW`，第三个补丁禁用了`CONFIG_MODULE_SIG_FORCE`。
 4. 构建内核，并将其放在`work/out/arch/arm64/boot/Image.gz`。
 
