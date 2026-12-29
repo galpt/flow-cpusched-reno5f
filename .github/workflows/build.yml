@@ -1,9 +1,9 @@
 name: Build kernel
 
 # Builds the Linux 4.19.191 kernel of the OPPO Reno5 F (CPH2217) with the flow
-# scheduler patch, then attaches it to a DRAFT release. The draft is never
-# public until it has been booted and confirmed on a real phone, and then
-# published by hand.
+# scheduler patch, then attaches it to a DRAFT release. The draft is only
+# published, by hand, after its patches have been tested on a real phone, either
+# together or as part of another kernel.
 
 on:
   push:
